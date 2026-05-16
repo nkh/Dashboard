@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+disk_widget() 
+{
+echo -e  "sda1: ${GREEN}45%${RST}"
+echo -e  "sda2: ${RED}82%${RST}"
+echo -e  "sdb1: ${GREEN}12%${RST}"
+}
+
+cpu_widget()
+{
+echo -e  "core0: ${GREEN}32%${RST}"
+echo -e  "core1: ${RED}91%${RST}"
+echo -e  "core2: ${GREEN}48%${RST}"
+}
+
+net_widget()
+{
+echo -e  "up  : ${GREEN}12.3 MB/s${RST}"
+echo -e  "down: ${GREEN}54.8 MB/s${RST}"
+}
+
+disk_widget() { df -h | head -n 5 ; }
+cpu_widget()  { top -b -n 1 | head -n 5 ; }
+net_widget()  { ifconfig | head -n 5 ; }
+
+# -----------------------------------------------------------------------------
+
+DASHBOARD_COLOR=1
+source ./dashboard
+
+widget 1    1      50% 30% "${BLUE}Disk usage:${RST}" disk_widget
+widget 51%  1      50% 30% "CPU load"                 cpu_widget
+widget 1    32%   100% 30% "Network"                  net_widget
+
+print_at 1 $((DASHBOARD_BOTTOM)) ''
+

@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+
+printf '\033[2J' # clear the screen
+
+if [ "$DASHBOARD_COLOR" -eq 1 ]; then
+    RED=$'\033[31m' GREEN=$'\033[32m' YELLOW=$'\033[33m' BLUE=$'\033[34m' RST=$'\033[0m' FRAME="$BLUE" HEADER="$YELLOW"
+else
+    RED='' GREEN='' YELLOW='' BLUE='' RST='' FRAME='' HEADER=''
+fi
+
+COLS=$(tput cols)
+ROWS=$(tput lines)
+
+DASHBOARD_BOTTOM=0
+
+# ---------------------------------------------------------------------------------
+
+print_at()   { echo -e "\033[$2;$1H$3" ; }
+strip_ansi() { <<<"$1" sed -E 's/\o033\[[0-9;]*m//g' ; }
+
+widget()
+{
+# check if $X contains a % sign
+X=$1 Y=$2 W=$3 H=$4
+
+[[ $1 =~ % ]] && X=$(( COLS * ${1%%%} / 100 ))
+[[ $2 =~ % ]] && Y=$(( ROWS * ${2%%%} / 100 ))
+[[ $3 =~ % ]] && W=$(( COLS * ${3%%%} / 100 ))
+[[ $4 =~ % ]] && H=$(( ROWS * ${4%%%} / 100 ))
+
+title="$HEADER$5"; shift 5
+
+if [ "$W" -lt 4 ] || [ "$H" -lt 3 ] ; then return ; fi
+
+hline=$(printf '%*s' "$((W-2))" '' | tr ' ' '-')
+
+print_at "$X" "$Y" "$FRAME.${hline}.$RST"
+print_at "$((X+2))" "$Y" " $title "
+
+bottom_row=$((Y + H - 1))
+print_at "$X" "$bottom_row" "$FRAME'${hline}'$RST"
+
+row=$((Y + 1))
+last=$((Y + H - 2))
+
+pad=$((W-2))
+printf -v padded "%-*s" "$pad"  ''
+
+while IFS= read -r line && [ "$row" -le "$last" ]
+	do
+		line=${line//$'\r'/}
+		line=${line//$'\n'/}
+		line=${line:0:$pad}
+		
+		no_color=$(<<<"$line" sed -E 's/\o033\[[0-9;]*m//g' ; )
+		
+		print_at "$X" "$row" "$FRAME|${padded}|$RST"
+		print_at "$((X+1))" "$row" "$line"
+		
+		row=$((row + 1))
+	done < <("$@")
+
+for ((r=$row; r<=$last; r++))
+	do
+	    print_at "$X" "$r" "$FRAME|$padded|$RST"
+	done
+
+DASHBOARD_BOTTOM=$bottom_row
+}
+
+# -----------------------------------------------------------------------------
+
